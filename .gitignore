@@ -1,0 +1,65 @@
+# Assistant & IDE configuration files
+AGENTS.md
+CLAUDE.md
+.agent/
+.antigravity/
+.gemini/
+.cursor*
+.vscode/
+
+# Cadence OpenAccess & Virtuoso locks/logs
+*.oa
+*.oa-*
+*.cdslck*
+*.cdb
+data.dm
+prop.xx
+master.tag
+sch.oa*
+layout.oa*
+symbol.oa*
+CDS.log*
+libManager.log*
+panic.log*
+.cdsinit*
+.cadence/
+ihnl/
+map/
+si.env
+netlistHeader
+
+# Spectre / PSF / simulation binaries & logs
+psf/
+*.psf*
+*.raw
+*.dc
+*.ac
+*.tran
+*.pss
+*.pnoise
+*.pac
+*.ic
+*.fc
+*.log
+*.out
+*.err
+
+# Proprietary PDK & DRC/LVS run directories
+gpdk090/
+gpdk045/
+drc_run/
+lvs_run/
+*.rul
+*.rsf
+*.tf
+
+# Python & OS clutter / secrets
+__pycache__/
+*.pyc
+.venv/
+.DS_Store
+Thumbs.db
+.env
+*.pem
+*.key
+id_rsa*

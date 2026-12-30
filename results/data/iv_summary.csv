@@ -1,0 +1,4 @@
+model,v_amp,freq_mhz,r_on_meas_ohm,r_off_meas_ohm,ratio_off_on,i_peak_ma,wall_time_s,status
+vteam,1.5,20,1000.0,100000.0,100.00,1.5000,0.166,PASS
+stanford,1.5,20,869.0,110242.6,126.86,42.8974,0.151,PASS
+custom,1.5,20,1000.0,100000.0,100.00,1.5000,0.148,PASS

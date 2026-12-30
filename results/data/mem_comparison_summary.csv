@@ -1,0 +1,9 @@
+metric,sram_6t,rram_1t1r_vteam,rram_1t1r_stanford,rram_1t1r_custom
+write_set_delay,34.4 ps,2.09 ns,0.43 ns,1.95 ns
+reset_delay,n/a,0.96 ns,0.36 ns,0.45 ns
+read_delay,17.4 ps (100mV),<50 ps sense,<50 ps sense,<50 ps sense
+write_set_energy_pj,0.0018,4.977,5.822,5.145
+reset_energy_pj,n/a,0.647,3.310,0.455
+read_energy_pj,0.0002,0.2586,0.1600,0.3044
+standby_leakage,0.050 nW,power-gated (~0),power-gated (~0),power-gated (~0)
+stability_or_ratio,RSNM=204.3 mV / HSNM=412.0 mV,46.4x (113.1 uA),28.8x (69.0 uA),54.7x (133.5 uA)

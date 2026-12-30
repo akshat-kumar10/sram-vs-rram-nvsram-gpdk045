@@ -1,0 +1,73 @@
+// memristor_vteam.va - VTEAM (Voltage Threshold Adaptive Memristor)
+// Reference: S. Kvatinsky, M. Ramadan, E. G. Friedman, and A. Kolodny,
+//            "VTEAM: A General Model for Voltage-Controlled Memristors,"
+//            IEEE Trans. Circuits Syst. II, vol. 62, no. 8, pp. 786-790, Aug. 2015.
+// Unified polarity convention across all 3 models:
+//   V(p, n) > +0.5 V -> SET   (HRS -> LRS, state x: 1 -> 0, R: R_off -> R_on)
+//   V(p, n) < -0.5 V -> RESET (LRS -> HRS, state x: 0 -> 1, R: R_on  -> R_off)
+//   Internal Kvatinsky voltage: v_kv = -V(p, n) (so SET is v_kv < v_on, RESET is v_kv > v_off).
+`include "constants.vams"
+`include "disciplines.vams"
+
+module memristor_vteam(p, n);
+    inout p, n;
+    electrical p, n;
+    electrical state;
+
+    parameter real R_on      = 1.0e3   from (0:inf);     // Low-resistance state (Ohm)
+    parameter real R_off     = 100.0e3 from (0:inf);     // High-resistance state (Ohm)
+    parameter real v_on      = -0.5    from (-inf:0);    // SET threshold in Kvatinsky sign (V)
+    parameter real v_off     =  0.5    from (0:inf);     // RESET threshold in Kvatinsky sign (V)
+    parameter real alpha_on  =  3.0    from (0:inf);     // SET nonlinearity exponent
+    parameter real alpha_off =  3.0    from (0:inf);     // RESET nonlinearity exponent
+    parameter real k_on      = -6.0e7  from (-inf:0);    // SET rate constant (1/s, normalized state)
+    parameter real k_off     =  6.0e7  from (0:inf);     // RESET rate constant (1/s, normalized state)
+    parameter real x_init    =  1.0    from [0:1];       // Initial normalized state (0=LRS, 1=HRS)
+    parameter real x_eps     =  0.02   from (0:0.2);     // Smooth exponential window scale
+    parameter real v_eps     =  5.0e-3 from (0:0.1);     // Smooth threshold transition (V)
+    parameter real c_state   =  1.0e-9 from (0:inf);     // State-equation scaling cap (s/Ohm)
+
+    real v_pn, v_kv, x, x_cl, r_mem;
+    real ratio_on, ratio_off, u_on, u_off, f_on, f_off, dxdt;
+
+    analog begin
+        @(initial_step) begin
+            x = x_init;
+        end
+
+        v_pn = V(p, n);
+        v_kv = -v_pn;
+        x = V(state);
+
+        // Soft clamped state for windowing & conduction
+        if (x < 0.0)
+            x_cl = 0.0;
+        else if (x > 1.0)
+            x_cl = 1.0;
+        else
+            x_cl = x;
+
+        // Smooth ramp above threshold: 0.5 * (u + sqrt(u^2 + eps^2))
+        ratio_on  = (v_kv / v_on) - 1.0;
+        ratio_off = (v_kv / v_off) - 1.0;
+        u_on  = 0.5 * (ratio_on  + sqrt(ratio_on  * ratio_on  + v_eps * v_eps));
+        u_off = 0.5 * (ratio_off + sqrt(ratio_off * ratio_off + v_eps * v_eps));
+
+        // Smooth Biolek/Kvatinsky boundary windows (zero derivative at boundaries)
+        f_on  = 1.0 - exp(-x_cl / x_eps);
+        f_off = 1.0 - exp(-(1.0 - x_cl) / x_eps);
+
+        dxdt = 0.0;
+        if (v_kv < v_on)
+            dxdt = k_on * pow(u_on, alpha_on) * f_on;
+        else if (v_kv > v_off)
+            dxdt = k_off * pow(u_off, alpha_off) * f_off;
+
+        // Implicit ODE: d(state)/dt = dxdt, seeded by initial condition x_init
+        I(state) <+ c_state * ddt(V(state)) - c_state * dxdt;
+        I(state) <+ (analysis("dc") || analysis("ic")) ? 1.0e-3 * (V(state) - x_init) : 0.0;
+
+        r_mem = R_on + (R_off - R_on) * x_cl;
+        I(p, n) <+ v_pn / r_mem;
+    end
+endmodule

@@ -1,0 +1,106 @@
+// memristor_stanford.va - Physics-Based Stanford-PKU HfOx RRAM Compact Model
+// Reference: X. Guan, S. Yu, and H.-S. P. Wong, IEEE EDL, vol. 33, no. 10, pp. 1405-1407, 2012;
+//            Z. Jiang et al., IEEE TED, vol. 63, no. 5, pp. 1884-1892, May 2016.
+// Unified polarity convention:
+//   V(p, n) > 0 -> SET   (gap g shrinks toward g_min = 0.2 nm -> LRS ~ 1 kOhm)
+//   V(p, n) < 0 -> RESET (gap g widens  toward g_max = 1.7 nm -> HRS ~ 100 kOhm)
+// Conduction calibrated for R_on = 1 kOhm (g=0.2 nm) and R_off = 100 kOhm (g=1.7 nm) at V_read=0.25 V.
+`include "constants.vams"
+`include "disciplines.vams"
+
+module memristor_stanford(p, n);
+    inout p, n;
+    electrical p, n;
+    electrical gap_n;   // State node: V(gap_n) = gap distance g in nanometers (0.2 .. 1.7 nm)
+
+    parameter real I_0       = 393.0e-6 from (0:inf);     // Tunneling current prefactor (A)
+    parameter real g_0       = 0.3257   from (0:inf);     // Characteristic gap length (nm)
+    parameter real V_0       = 0.25     from (0:inf);     // Tunneling voltage scale (V)
+    parameter real g_min     = 0.2      from (0:inf);     // Minimum filament gap -> LRS (nm)
+    parameter real g_max     = 1.7      from (0:inf);     // Maximum filament gap -> HRS (nm)
+    parameter real g_init    = 1.7      from [0.2:1.7];   // Initial gap (1.7=HRS, 0.2=LRS)
+    parameter real v_0_nm    = 1.2e12   from (0:inf);     // Attempt velocity (nm/s)
+    parameter real E_a       = 0.55     from (0:inf);     // Vacancy migration barrier (eV)
+    parameter real a_0       = 0.25     from (0:inf);     // Hopping distance (nm)
+    parameter real t_ox      = 12.0     from (0:inf);     // Oxide thickness (nm)
+    parameter real gamma_0   = 18.0     from (0:inf);     // Local field enhancement factor
+    parameter real beta_g    = 0.8      from [0:inf);     // Gap-dependent field reduction
+    parameter real g_1       = 1.0      from (0:inf);     // Reference gap for gamma (nm)
+    parameter real R_th      = 2.5e5    from [0:inf);     // Thermal resistance (K/W)
+    parameter real T_0       = 300.0    from (0:inf);     // Ambient temperature (K)
+    parameter real g_eps     = 0.04     from (0:0.3);     // Smooth boundary window (nm)
+    parameter integer stoch_en = 0      from [0:1];       // 0=deterministic, 1=stochastic toggle
+    parameter real delta_g0  = 0.02     from [0:inf);     // Stochastic gap fluctuation scale (nm)
+    parameter real c_state   = 1.0e-9   from (0:inf);     // State-equation scaling cap
+    parameter integer seed   = 42;
+
+    real v_pn, g_nm, g_cl, i_mem, p_joule, T_loc, vt_loc;
+    real gamma_eff, arg_v, arg_f, dgdt_raw, f_set, f_rst, dgdt, noise_term;
+    integer s_state;
+
+    analog begin
+        @(initial_step) begin
+            s_state = seed;
+        end
+
+        v_pn = V(p, n);
+        g_nm = V(gap_n);
+
+        if (g_nm < g_min)
+            g_cl = g_min;
+        else if (g_nm > g_max)
+            g_cl = g_max;
+        else
+            g_cl = g_nm;
+
+        // Safe clamped sinh argument for tunneling I-V
+        arg_v = v_pn / V_0;
+        if (arg_v > 20.0)
+            arg_v = 20.0;
+        else if (arg_v < -20.0)
+            arg_v = -20.0;
+
+        i_mem = I_0 * exp(-g_cl / g_0) * sinh(arg_v);
+
+        // Local Joule self-heating (clamped for convergence safety)
+        p_joule = abs(i_mem * v_pn);
+        T_loc = T_0 + R_th * p_joule;
+        if (T_loc > 1200.0)
+            T_loc = 1200.0;
+        vt_loc = (`P_K * T_loc) / `P_Q;
+
+        // Local electric field enhancement
+        gamma_eff = gamma_0 - beta_g * pow(g_cl / g_1, 3.0);
+        if (gamma_eff < 1.0)
+            gamma_eff = 1.0;
+
+        arg_f = (gamma_eff * a_0 * v_pn) / (t_ox * vt_loc);
+        if (arg_f > 22.0)
+            arg_f = 22.0;
+        else if (arg_f < -22.0)
+            arg_f = -22.0;
+
+        // Field + temperature driven vacancy hopping rate (nm/s)
+        dgdt_raw = -v_0_nm * exp(-E_a / vt_loc) * sinh(arg_f);
+
+        // Smooth boundary windows enforce g in [g_min, g_max]
+        f_set = 1.0 - exp(-(g_cl - g_min) / g_eps);
+        f_rst = 1.0 - exp(-(g_max - g_cl) / g_eps);
+
+        if (dgdt_raw < 0.0)
+            dgdt = dgdt_raw * f_set;
+        else
+            dgdt = dgdt_raw * f_rst;
+
+        noise_term = 0.0;
+        if (stoch_en == 1 && !analysis("dc") && !analysis("ic")) begin
+            noise_term = delta_g0 * 1.0e8 * $rdist_normal(s_state, 0.0, 1.0);
+            dgdt = dgdt + noise_term * f_set * f_rst;
+        end
+
+        I(gap_n) <+ c_state * ddt(V(gap_n)) - c_state * dgdt;
+        I(gap_n) <+ (analysis("dc") || analysis("ic")) ? 1.0e-3 * (V(gap_n) - g_init) : 0.0;
+
+        I(p, n) <+ i_mem;
+    end
+endmodule

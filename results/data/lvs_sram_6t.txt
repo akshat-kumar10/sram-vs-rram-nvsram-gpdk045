@@ -1,0 +1,102 @@
+@(#)$CDS: LVS version 6.1.7-64b 11/09/2015 12:38 (sjfnl124) $
+
+Command line: /opt/IC617/tools.lnx86/dfII/bin/64bit/LVS -dir /home/work/vlsi_workspace/mem_ram_cmp_proj/verify/lvs_sram_6t -l -s -x/home/work/vlsi_workspace/mem_ram_cmp_proj/verify/lvs_sram_6t/xref.out -f -t /home/work/vlsi_workspace/mem_ram_cmp_proj/verify/lvs_sram_6t/layout /home/work/vlsi_workspace/mem_ram_cmp_proj/verify/lvs_sram_6t/schematic
+Like matching is enabled.
+Net swapping is enabled.
+Creating cross reference file /home/work/vlsi_workspace/mem_ram_cmp_proj/verify/lvs_sram_6t/xref.out.
+Fixed device checking is enabled.
+Using terminal names as correspondence points.
+
+ GENERIC PDK LVS Rules
+
+    Net-list summary for /home/work/vlsi_workspace/mem_ram_cmp_proj/verify/lvs_sram_6t/layout/netlist
+       count
+        7               nets
+        7               terminals
+        2               g45p1svt
+        4               g45n1svt
+
+    Net-list summary for /home/work/vlsi_workspace/mem_ram_cmp_proj/verify/lvs_sram_6t/schematic/netlist
+       count
+        7               nets
+        7               terminals
+        2               g45p1svt
+        4               g45n1svt
+
+
+    Terminal correspondence points
+    N4        N2        BL
+    N6        N0        BLB
+    N2        N6        Q
+    N1        N4        QB
+    N5        N1        VDD
+    N0        N5        VSS
+    N3        N3        WL
+
+Devices in the netlist but not in the rules:
+        g45p1svt g45n1svt
+Devices in the rules but not in the netlist:
+        g45pd1lvt g45nd1hvt g45nd1lvt g45nd1nvt g45nd2svt g45nd2nvt g45pd1hvt
+        g45pd2svt g45rm1 g45rm2 g45rm3 g45rm4 g45rm5 g45rm6 g45rm7 g45rm8
+        g45rm9 g45rm10 g45rm11 g45rnsnd g45rnsnp g45rnspd g45rnspp g45rnwoxide
+        g45rnwsti g45rsnd g45rsnp g45rspd g45rspp g45ncap1 g45ncap2 g45pcap1
+        g45pcap2 pnp npn g45vnpn2 g45vnpn5 g45vnpn10 g45vpnp2 g45vpnp5
+        g45vpnp10 g45nd1svt g45pd1svt g45cmim g45inda g45inds
+
+The net-lists match.
+
+                             layout  schematic
+                                instances
+        un-matched              0       0      
+        rewired                 0       0      
+        size errors             0       0      
+        pruned                  0       0      
+        active                  6       6      
+        total                   6       6      
+
+                                  nets
+        un-matched              0       0      
+        merged                  0       0      
+        pruned                  0       0      
+        active                  7       7      
+        total                   7       7      
+
+                                terminals
+        un-matched              0       0      
+        matched but
+        different type          0       0      
+        total                   7       7      
+
+
+Probe files from /home/work/vlsi_workspace/mem_ram_cmp_proj/verify/lvs_sram_6t/schematic
+
+devbad.out:
+
+netbad.out:
+
+mergenet.out:
+
+termbad.out:
+
+prunenet.out:
+
+prunedev.out:
+
+audit.out:
+
+
+Probe files from /home/work/vlsi_workspace/mem_ram_cmp_proj/verify/lvs_sram_6t/layout
+
+devbad.out:
+
+netbad.out:
+
+mergenet.out:
+
+termbad.out:
+
+prunenet.out:
+
+prunedev.out:
+
+audit.out:

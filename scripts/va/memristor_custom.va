@@ -1,0 +1,53 @@
+// memristor_custom.va - Custom Piecewise-Linear Threshold Behavioral Memristor (Baseline)
+// Simplified linear-overdrive state model with matched R_on, R_off, and +/-0.5 V thresholds
+// to quantify modeling error relative to VTEAM and physics-based Stanford-PKU RRAM.
+// Unified polarity convention:
+//   V(p, n) > +v_th_set -> SET   (x: 1 -> 0, R: R_off -> R_on)
+//   V(p, n) < -v_th_rst -> RESET (x: 0 -> 1, R: R_on  -> R_off)
+`include "constants.vams"
+`include "disciplines.vams"
+
+module memristor_custom(p, n);
+    inout p, n;
+    electrical p, n;
+    electrical state;
+
+    parameter real R_on     = 1.0e3  from (0:inf);     // Low-resistance state (Ohm)
+    parameter real R_off    = 100.0e3 from (0:inf);    // High-resistance state (Ohm)
+    parameter real v_th_set = 0.5    from (0:inf);     // SET threshold (V)
+    parameter real v_th_rst = 0.5    from (0:inf);     // RESET threshold magnitude (V)
+    parameter real k_set    = 5.0e8  from (0:inf);     // Linear SET rate (1/(V*s))
+    parameter real k_rst    = 5.0e8  from (0:inf);     // Linear RESET rate (1/(V*s))
+    parameter real x_init   = 1.0    from [0:1];       // Initial state (0=LRS, 1=HRS)
+    parameter real x_eps    = 0.02   from (0:0.2);     // Smooth window scale
+    parameter real c_state  = 1.0e-9 from (0:inf);     // State-equation scaling cap
+
+    real v_pn, x, x_cl, r_mem, dxdt, f_set, f_rst;
+
+    analog begin
+        v_pn = V(p, n);
+        x = V(state);
+
+        if (x < 0.0)
+            x_cl = 0.0;
+        else if (x > 1.0)
+            x_cl = 1.0;
+        else
+            x_cl = x;
+
+        f_set = 1.0 - exp(-x_cl / x_eps);
+        f_rst = 1.0 - exp(-(1.0 - x_cl) / x_eps);
+
+        dxdt = 0.0;
+        if (v_pn > v_th_set)
+            dxdt = -k_set * (v_pn - v_th_set) * f_set;
+        else if (v_pn < -v_th_rst)
+            dxdt =  k_rst * (-v_pn - v_th_rst) * f_rst;
+
+        I(state) <+ c_state * ddt(V(state)) - c_state * dxdt;
+        I(state) <+ (analysis("dc") || analysis("ic")) ? 1.0e-3 * (V(state) - x_init) : 0.0;
+
+        r_mem = R_on + (R_off - R_on) * x_cl;
+        I(p, n) <+ v_pn / r_mem;
+    end
+endmodule

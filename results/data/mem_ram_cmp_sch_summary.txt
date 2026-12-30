@@ -1,0 +1,4 @@
+sram_6t                errors=0 warnings=0
+rram_1t1r_vteam        errors=0 warnings=0
+rram_1t1r_stanford     errors=0 warnings=0
+rram_1t1r_custom       errors=0 warnings=0
