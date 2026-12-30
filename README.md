@@ -105,7 +105,7 @@ All schematic and layout captures below were exported directly from Cadence Virt
 
 ---
 
-## 6. Resume Highlights
+## 6. Highlights
 - Benchmarked **6T SRAM**, **1T1R RRAM**, and **6T2M NV-SRAM** in Cadence Virtuoso/`gpdk045` (Spectre 15.1.0), demonstrating **`5.44×` smaller layout area** (`2.90` vs. `15.78 µm²`, `0` geometric DRC / LVS Clean) and zero-volt non-volatile restore (`0.076 pJ` store energy) versus **`34.4 ps` / `1.84 fJ`** 6T writes.
 - Implemented and verified **three Verilog-A memristor compact models** (**VTEAM**, physics-based **Stanford-PKU `HfO_x`**, and custom PWL threshold) with `0` Spectre warnings, achieving `100×–127×` pinched I–V hysteresis and `< 0.02%` 10 ns read disturb in 1T1R cells.
 - Quantified compact-model fidelity impact: showed oversimplified behavioral PWL models underestimate **RESET energy by `7.3×`** (`0.46` vs. `3.31 pJ`) and overestimate **read sense margin by `1.93×`** (`133.5` vs. `69.0 µA`) by omitting `sinh` tunneling and Joule self-heating.
